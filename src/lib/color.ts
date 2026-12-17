@@ -1,3 +1,5 @@
+import type { ColorScheme } from "./types";
+
 export function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
   return [
@@ -81,6 +83,76 @@ export function wcagLevel(ratio: number): "AAA" | "AA" | "fail" {
   if (ratio >= 7) return "AAA";
   if (ratio >= 4.5) return "AA";
   return "fail";
+}
+
+/** Move only HSL lightness until `colour` clears `target` against `bg`. */
+export function pushContrast(
+  colour: string,
+  bg: string,
+  light: boolean,
+  target: number,
+  maxSteps = 40,
+): string {
+  let current = colour;
+  for (let i = 0; i < maxSteps; i++) {
+    if (contrastRatio(current, bg) >= target) break;
+    const hsl = hexToHsl(current);
+    const next = hsl.l + (light ? -4 : 4);
+    current = hslToHex(hsl.h, hsl.s, Math.max(3, Math.min(97, next)));
+  }
+  return current;
+}
+
+/** Move a background away from its ink while keeping hue and saturation. */
+export function suggestContrastBg(bg: string, fg: string, target: number): string | null {
+  const hsl = hexToHsl(bg);
+  const direction = relativeLuminance(fg) > relativeLuminance(bg) ? -1 : 1;
+  for (let step = 1; step <= 100; step++) {
+    const l = Math.max(0, Math.min(100, hsl.l + direction * step));
+    const candidate = hslToHex(hsl.h, hsl.s, l);
+    if (contrastRatio(candidate, fg) >= target) return candidate;
+    if ((direction < 0 && l === 0) || (direction > 0 && l === 100)) break;
+  }
+  return null;
+}
+
+/**
+ * The single tuning pass shared by the website and Rust app. Colours that
+ * would dissolve into the window are lifted in lightness only; hue and
+ * saturation are preserved. Selection and accent get role-specific checks.
+ */
+export function tuneSchemeContrast(scheme: ColorScheme): ColorScheme {
+  const out = { ...scheme } as ColorScheme;
+  const light = relativeLuminance(out.base00) > relativeLuminance(out.base07);
+  const bg = out.base00;
+
+  out.base05 = pushContrast(out.base05, bg, light, 9.5);
+  const ink = out.base05;
+
+  const ansi: (keyof ColorScheme)[] = [
+    "base02", "base08", "base09", "base0A", "base0B", "base0C", "base0D", "base0E", "base0F",
+  ];
+  for (const key of ansi) {
+    const target = key === "base02" ? 3 : 4.5;
+    (out as any)[key] = pushContrast(out[key] as string, bg, light, target);
+  }
+
+  if (deltaE2000(hexToLab(out.base0D), hexToLab(out.base05)) < 18) {
+    const hsl = hexToHsl(out.base0D);
+    out.base0D = hslToHex(hsl.h, Math.min(100, hsl.s * 1.35), hsl.l);
+  }
+
+  for (let i = 0; i < 3; i++) {
+    if (contrastRatio(ink, out.base03) < 4.5) {
+      const fixed = suggestContrastBg(out.base03, ink, 4.5);
+      if (fixed) out.base03 = fixed;
+    }
+    if (contrastRatio(out.base03, bg) < 1.8) {
+      out.base03 = pushContrast(out.base03, bg, light, 1.8);
+    }
+  }
+
+  return out;
 }
 
 export function lighten(hex: string, amount: number): string {

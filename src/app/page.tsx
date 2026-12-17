@@ -290,11 +290,20 @@ export default function Home() {
   );
 
   return (
-    <div
-      className="h-screen flex overflow-hidden"
+    <>
+      {activeScheme.sourceImage && (
+        <div
+          className="app-backdrop"
+          style={{ backgroundImage: `url(${activeScheme.sourceImage})` }}
+          aria-hidden="true"
+        />
+      )}
+      <div
+      className="h-screen flex overflow-hidden app-shell"
       style={{
         background: base00,
         color: base05,
+        '--focus': base0D,
         '--color-outline': base04,
         '--color-surface': base00,
         '--color-surface-low': base01,
@@ -593,6 +602,7 @@ export default function Home() {
           onClose={() => setShowImagePicker(false)}
         />
       )}
-    </div>
+      </div>
+    </>
   );
 }

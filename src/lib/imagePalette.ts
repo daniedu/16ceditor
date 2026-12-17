@@ -1,7 +1,7 @@
 import { ColorScheme } from "./types";
 import {
   rgbToHex, hexToRgb, rgbToHsl, hslToRgb, contrastRatio,
-  rgbToLab, labToRgb, deltaE2000,
+  rgbToLab, labToRgb, deltaE2000, tuneSchemeContrast,
 } from "./color";
 import { extractRecolScheme, preparePalettegen } from "./recol";
 
@@ -1182,11 +1182,12 @@ export async function extractPalette(
   const name = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
 
   if (algorithm === "recol") {
-    return extractRecolScheme(
+    const scheme = extractRecolScheme(
       preparePalettegen(fullRgba ?? new Uint8ClampedArray(0)),
       name || "recol",
       dataUrl,
     );
+    return tuneSchemeContrast(scheme);
   }
 
   const extractor = extractors[algorithm];

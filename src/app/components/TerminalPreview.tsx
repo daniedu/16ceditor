@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { ColorScheme, AnsiSlotMap, DEFAULT_TERMINAL_ANSI, TerminalAppearance, DEFAULT_TERMINAL_APPEARANCE } from "@/src/lib/types";
 import { schemeToAnsi } from "@/src/lib/mappings";
+import { contrastRatio, wcagLevel } from "@/src/lib/color";
 
 const ansiLabels = ["black","red","green","yellow","blue","magenta","cyan","white"] as const;
 const brightKey: Record<string, keyof ReturnType<typeof schemeToAnsi>> = {
@@ -118,6 +119,37 @@ export function TerminalPreview({
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="border-t px-3 py-2" style={{ borderColor: scheme.base02, background: scheme.base01 }}>
+        <div className="text-[12px] font-semibold mb-1.5" style={{ color: scheme.base04 }}>ANSI AS FOREGROUND TEXT</div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px]" style={{ color: scheme[ansiMap.color0] }}>
+          {ansiLabels.map((k) => (
+            <span key={k} style={{ color: a[k] }}>{k}</span>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] mt-1">
+          {ansiLabels.map((k) => (
+            <span key={`b-${k}`} style={{ color: a[brightKey[k]] }}>bright {k}</span>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] mt-1 font-bold">
+          {ansiLabels.slice(1).map((k) => (
+            <span key={`bold-${k}`} style={{ color: a[k] }}>{k}</span>
+          ))}
+        </div>
+      </div>
+
+      <div className="border-t px-3 py-2 flex flex-wrap items-center gap-2" style={{ borderColor: scheme.base02, background: scheme.base01 }}>
+        <span className="text-[11px] font-semibold" style={{ color: scheme.base04 }}>ACCENT</span>
+        <span className="px-3 py-1 rounded-lg text-[12px] font-semibold"
+          style={{ background: scheme.base0D, color: scheme.base00 }}>
+          active button
+        </span>
+        <span className="px-2 py-0.5 rounded text-[10px]"
+          style={{ background: contrastRatio(scheme.base0D, scheme.base00) >= 4.5 ? `${scheme.base0B}22` : `${scheme.base08}22`, color: contrastRatio(scheme.base0D, scheme.base00) >= 4.5 ? scheme.base0B : scheme.base08 }}>
+          {wcagLevel(contrastRatio(scheme.base0D, scheme.base00))} accent/bg
+        </span>
       </div>
 
       <div className="border-t px-3 py-1.5 flex items-center gap-2 text-[10px]" style={{ borderColor: scheme.base02, background: scheme.base01, color: scheme.base03 }}>
